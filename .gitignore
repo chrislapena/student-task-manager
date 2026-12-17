@@ -1,0 +1,4 @@
+# Ignore a folder
+node_modules/
+.env
+*.db

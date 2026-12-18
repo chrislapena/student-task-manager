@@ -67,7 +67,7 @@ app.get("/api/health", (req, res) => {
 // Register: create a new user account
 app.post("/api/register", async (req, res) => {
   try {
-    const { name, email, password } = req.body;
+    const { name, email, password } = req.body || {}; // || {} avoids a crash when no body is sent
 
     // 1. All fields must be provided and must be text
     if (
@@ -138,7 +138,7 @@ app.post("/api/register", async (req, res) => {
 // Login: check email + password, then start a logged-in session
 app.post("/api/login", async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const { email, password } = req.body || {}; // || {} avoids a crash when no body is sent
 
     // 1. Both fields must be provided and must be text
     if (typeof email !== "string" || typeof password !== "string") {
@@ -260,6 +260,173 @@ app.post("/api/logout", (req, res) => {
     // 3. Confirm to the frontend
     res.json({ message: "Logged out successfully." });
   });
+});
+
+// ------------------------------------------------------------
+// TASK ROUTES (login required)
+// ------------------------------------------------------------
+
+// Middleware: lets the request continue only if the user is logged in.
+// The user's ID always comes from the session, never from the browser.
+function requireLogin(req, res, next) {
+  if (!req.session.userId) {
+    return res.status(401).json({ message: "Not logged in." });
+  }
+  next();
+}
+
+// The only two allowed task statuses
+const VALID_STATUSES = ["pending", "completed"];
+
+// Get all tasks that belong to the logged-in user (newest first)
+app.get("/api/tasks", requireLogin, (req, res) => {
+  try {
+    const tasks = db
+      .prepare(
+        "SELECT id, title, description, status, created_at FROM tasks WHERE user_id = ? ORDER BY id DESC"
+      )
+      .all(req.session.userId);
+
+    res.json({ tasks });
+  } catch (error) {
+    console.error("Get tasks error:", error);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+});
+
+// Create a new task for the logged-in user
+app.post("/api/tasks", requireLogin, (req, res) => {
+  try {
+    const { title, description, status } = req.body || {}; // || {} avoids a crash when no body is sent
+
+    // 1. Title is required and must not be empty
+    if (typeof title !== "string" || title.trim() === "") {
+      return res.status(400).json({ message: "Task title is required." });
+    }
+
+    // 2. Description is optional (must be text if given)
+    if (description !== undefined && typeof description !== "string") {
+      return res.status(400).json({ message: "Description must be text." });
+    }
+
+    // 3. Status is optional and defaults to "pending"
+    const newStatus = status === undefined ? "pending" : status;
+    if (!VALID_STATUSES.includes(newStatus)) {
+      return res
+        .status(400)
+        .json({ message: "Status must be 'pending' or 'completed'." });
+    }
+
+    // 4. Save the task. user_id comes from the session.
+    const result = db
+      .prepare(
+        "INSERT INTO tasks (user_id, title, description, status) VALUES (?, ?, ?, ?)"
+      )
+      .run(req.session.userId, title.trim(), (description || "").trim(), newStatus);
+
+    // 5. Read the saved task back so the reply includes created_at
+    const task = db
+      .prepare(
+        "SELECT id, title, description, status, created_at FROM tasks WHERE id = ?"
+      )
+      .get(result.lastInsertRowid);
+
+    res.status(201).json({ message: "Task created.", task });
+  } catch (error) {
+    console.error("Create task error:", error);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+});
+
+// Update a task (title, description and/or status) - only your own tasks
+app.put("/api/tasks/:id", requireLogin, (req, res) => {
+  try {
+    // 1. The task ID in the URL must be a whole number
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ message: "Invalid task ID." });
+    }
+    const taskId = Number(req.params.id);
+
+    // 2. Find the task, but only if it belongs to the logged-in user.
+    //    Someone else's task gives the same 404 as a task that doesn't exist.
+    const task = db
+      .prepare("SELECT id, title, description, status FROM tasks WHERE id = ? AND user_id = ?")
+      .get(taskId, req.session.userId);
+
+    if (!task) {
+      return res.status(404).json({ message: "Task not found." });
+    }
+
+    // 3. Use the new value if it was sent, otherwise keep the old one
+    const { title, description, status } = req.body || {}; // || {} avoids a crash when no body is sent
+    let newTitle = task.title;
+    let newDescription = task.description;
+    let newStatus = task.status;
+
+    if (title !== undefined) {
+      if (typeof title !== "string" || title.trim() === "") {
+        return res.status(400).json({ message: "Task title cannot be empty." });
+      }
+      newTitle = title.trim();
+    }
+
+    if (description !== undefined) {
+      if (typeof description !== "string") {
+        return res.status(400).json({ message: "Description must be text." });
+      }
+      newDescription = description.trim();
+    }
+
+    if (status !== undefined) {
+      if (!VALID_STATUSES.includes(status)) {
+        return res
+          .status(400)
+          .json({ message: "Status must be 'pending' or 'completed'." });
+      }
+      newStatus = status;
+    }
+
+    // 4. Save the changes (again checking the owner in the WHERE part)
+    db.prepare(
+      "UPDATE tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?"
+    ).run(newTitle, newDescription, newStatus, taskId, req.session.userId);
+
+    // 5. Return the updated task
+    const updated = db
+      .prepare(
+        "SELECT id, title, description, status, created_at FROM tasks WHERE id = ?"
+      )
+      .get(taskId);
+
+    res.json({ message: "Task updated.", task: updated });
+  } catch (error) {
+    console.error("Update task error:", error);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
+});
+
+// Delete a task - only your own tasks
+app.delete("/api/tasks/:id", requireLogin, (req, res) => {
+  try {
+    if (!/^\d+$/.test(req.params.id)) {
+      return res.status(400).json({ message: "Invalid task ID." });
+    }
+
+    // The WHERE ... AND user_id = ? part makes sure you can only delete your own
+    const result = db
+      .prepare("DELETE FROM tasks WHERE id = ? AND user_id = ?")
+      .run(Number(req.params.id), req.session.userId);
+
+    // changes = how many rows were deleted (0 means not found or not yours)
+    if (result.changes === 0) {
+      return res.status(404).json({ message: "Task not found." });
+    }
+
+    res.json({ message: "Task deleted." });
+  } catch (error) {
+    console.error("Delete task error:", error);
+    res.status(500).json({ message: "Something went wrong. Please try again." });
+  }
 });
 
 // ------------------------------------------------------------

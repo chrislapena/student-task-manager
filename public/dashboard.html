@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Student Task Manager - Dashboard</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+
+  <body class="dashboard-page">
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <span class="brand-icon brand-icon-small" aria-hidden="true">✓</span>
+          <span class="topbar-title">Student Task Manager</span>
+        </div>
+        <button type="button" id="logout-button" class="btn btn-outline">Log out</button>
+      </div>
+    </header>
+
+    <main class="container">
+      <!-- Welcome -->
+      <section class="welcome" aria-labelledby="welcome-heading">
+        <h1 id="welcome-heading">Welcome, <span id="user-name">Student</span>!</h1>
+        <p class="welcome-text">Here is an overview of your tasks.</p>
+      </section>
+
+      <!-- Summary cards -->
+      <section class="summary" aria-label="Task summary">
+        <article class="summary-card summary-total">
+          <h2 class="summary-label">Total Tasks</h2>
+          <p id="total-count" class="summary-number">0</p>
+        </article>
+
+        <article class="summary-card summary-pending">
+          <h2 class="summary-label">Pending</h2>
+          <p id="pending-count" class="summary-number">0</p>
+        </article>
+
+        <article class="summary-card summary-progress">
+          <h2 class="summary-label">In Progress</h2>
+          <p id="in-progress-count" class="summary-number">0</p>
+        </article>
+
+        <article class="summary-card summary-completed">
+          <h2 class="summary-label">Completed</h2>
+          <p id="completed-count" class="summary-number">0</p>
+        </article>
+      </section>
+
+      <div class="dashboard-grid">
+        <!-- Add task -->
+        <section class="panel" aria-labelledby="add-task-heading">
+          <h2 id="add-task-heading" class="panel-title">Add a Task</h2>
+
+          <p id="task-message" class="message" role="status" aria-live="polite"></p>
+
+          <form id="add-task-form" class="form" novalidate>
+            <div class="form-group">
+              <label for="task-title">Title</label>
+              <input
+                type="text"
+                id="task-title"
+                name="title"
+                placeholder="e.g. Finish science essay"
+                required
+              />
+            </div>
+
+            <div class="form-group">
+              <label for="task-description">Description</label>
+              <textarea
+                id="task-description"
+                name="description"
+                rows="4"
+                placeholder="Add any details (optional)"
+              ></textarea>
+            </div>
+
+            <button type="submit" id="add-task-button" class="btn btn-primary btn-block">
+              Add task
+            </button>
+          </form>
+        </section>
+
+        <!-- Task list -->
+        <section class="panel" aria-labelledby="task-list-heading">
+          <h2 id="task-list-heading" class="panel-title">Your Tasks</h2>
+
+          <!-- Search and filter -->
+          <div class="toolbar">
+            <div class="form-group toolbar-search">
+              <label for="search-input">Search</label>
+              <input
+                type="search"
+                id="search-input"
+                name="search"
+                placeholder="Search tasks..."
+              />
+            </div>
+
+            <div class="form-group toolbar-filter">
+              <label for="status-filter">Status</label>
+              <select id="status-filter" name="status-filter">
+                <option value="all">All</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Tasks will be added here later by dashboard.js -->
+          <ul id="task-list" class="task-list" aria-live="polite"></ul>
+
+          <p id="empty-message" class="empty-message">
+            No tasks yet. Add your first task to get started.
+          </p>
+        </section>
+      </div>
+    </main>
+
+    <!-- Template for one task. dashboard.js will copy this for every task. -->
+    <template id="task-template">
+      <li class="task-card">
+        <div class="task-main">
+          <div class="task-header">
+            <h3 class="task-title"></h3>
+            <span class="badge"></span>
+          </div>
+          <p class="task-description"></p>
+          <p class="task-date"></p>
+        </div>
+
+        <div class="task-actions">
+          <button type="button" class="btn btn-small btn-outline task-edit-button">Edit</button>
+          <button type="button" class="btn btn-small btn-danger task-delete-button">Delete</button>
+        </div>
+      </li>
+    </template>
+
+    <script src="dashboard.js" defer></script>
+  </body>
+</html>

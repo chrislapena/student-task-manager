@@ -1,0 +1,576 @@
+/* ============================================================
+   Student Task Manager - shared styles
+   ============================================================ */
+
+/* ---------- 1. Colors and basic settings ---------- */
+:root {
+  --primary: #4f46e5;
+  --primary-dark: #4338ca;
+  --primary-light: #eef2ff;
+
+  --text: #1f2937;
+  --text-muted: #6b7280;
+  --border: #e5e7eb;
+  --background: #f3f4f6;
+  --white: #ffffff;
+
+  /* Status colors */
+  --pending: #b45309;
+  --pending-bg: #fef3c7;
+  --progress: #1d4ed8;
+  --progress-bg: #dbeafe;
+  --completed: #047857;
+  --completed-bg: #d1fae5;
+
+  --danger: #dc2626;
+  --danger-dark: #b91c1c;
+
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0, 0, 0, 0.08), 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--background);
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+/* Hides something visually but keeps it for screen readers */
+.visually-hidden,
+.tab-radio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  border: 0;
+}
+
+/* ---------- 2. Buttons ---------- */
+.btn {
+  display: inline-block;
+  padding: 0.65rem 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(79, 70, 229, 0.4);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  color: var(--white);
+  background: var(--primary);
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.btn-outline {
+  color: var(--text);
+  background: var(--white);
+  border-color: var(--border);
+}
+
+.btn-outline:hover {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary-dark);
+}
+
+.btn-danger {
+  color: var(--danger);
+  background: var(--white);
+  border-color: var(--border);
+}
+
+.btn-danger:hover {
+  color: var(--white);
+  background: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn-small {
+  padding: 0.35rem 0.8rem;
+  font-size: 0.875rem;
+}
+
+.btn-block {
+  display: block;
+  width: 100%;
+}
+
+/* ---------- 3. Forms ---------- */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.form-group label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="search"],
+select,
+textarea {
+  width: 100%;
+  padding: 0.65rem 0.8rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+textarea {
+  resize: vertical;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+}
+
+.hint {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+/* ---------- 4. Messages (success / error) ---------- */
+.message {
+  padding: 0.7rem 0.9rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem;
+  border-radius: 8px;
+  border: 1px solid transparent;
+}
+
+/* An empty message takes no space */
+.message:empty {
+  display: none;
+}
+
+.message-success {
+  color: var(--completed);
+  background: var(--completed-bg);
+  border-color: #a7f3d0;
+}
+
+.message-error {
+  color: var(--danger-dark);
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+/* ---------- 5. Login / Registration page ---------- */
+.auth-page {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #eef2ff 0%, #f3f4f6 60%);
+}
+
+.auth-layout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem;
+  min-height: 100vh;
+  padding: 2rem 1rem;
+}
+
+.brand {
+  text-align: center;
+}
+
+.brand-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 0.75rem;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--white);
+  background: var(--primary);
+  border-radius: 16px;
+}
+
+.brand-icon-small {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  font-size: 1.1rem;
+  border-radius: 10px;
+}
+
+.brand-name {
+  font-size: 1.75rem;
+  line-height: 1.2;
+}
+
+.brand-tagline {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+}
+
+.auth-card {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 1.75rem;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Login / Register tabs */
+.tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  margin-bottom: 1.25rem;
+  background: var(--background);
+  border-radius: 10px;
+}
+
+.tab {
+  padding: 0.55rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--text-muted);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+/* Highlight the selected tab */
+#tab-login:checked ~ .tabs label[for="tab-login"],
+#tab-register:checked ~ .tabs label[for="tab-register"] {
+  color: var(--primary-dark);
+  background: var(--white);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* Show a keyboard focus ring on the tab */
+#tab-login:focus-visible ~ .tabs label[for="tab-login"],
+#tab-register:focus-visible ~ .tabs label[for="tab-register"] {
+  outline: 3px solid rgba(79, 70, 229, 0.4);
+}
+
+/* Show only the form that matches the selected tab */
+#tab-login:checked ~ #register-form,
+#tab-register:checked ~ #login-form {
+  display: none;
+}
+
+/* ---------- 6. Dashboard: top bar and layout ---------- */
+.topbar {
+  background: var(--white);
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1100px;
+  padding: 0.75rem 1rem;
+  margin: 0 auto;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.topbar-title {
+  font-weight: 700;
+}
+
+.container {
+  max-width: 1100px;
+  padding: 1.5rem 1rem 3rem;
+  margin: 0 auto;
+}
+
+.welcome {
+  margin-bottom: 1.5rem;
+}
+
+.welcome h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+.welcome-text {
+  color: var(--text-muted);
+}
+
+/* ---------- 7. Summary cards ---------- */
+.summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.summary-card {
+  padding: 1.1rem 1.25rem;
+  background: var(--white);
+  border-radius: var(--radius);
+  border-top: 4px solid var(--primary);
+  box-shadow: var(--shadow);
+}
+
+.summary-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.summary-number {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.summary-pending {
+  border-top-color: var(--pending);
+}
+
+.summary-progress {
+  border-top-color: var(--progress);
+}
+
+.summary-completed {
+  border-top-color: var(--completed);
+}
+
+/* ---------- 8. Panels (Add task + Task list) ---------- */
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: 340px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.panel {
+  padding: 1.5rem;
+  background: var(--white);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.panel-title {
+  margin-bottom: 1rem;
+  font-size: 1.15rem;
+}
+
+/* Search + filter row */
+.toolbar {
+  display: grid;
+  grid-template-columns: 1fr 180px;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+/* ---------- 9. Task list ---------- */
+.task-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.task-card {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--pending);
+  border-radius: 10px;
+}
+
+.task-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.task-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.task-title {
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.task-description {
+  margin-top: 0.25rem;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
+.task-date {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.task-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Status colors: the left border and the badge change with the status.
+   dashboard.js will add one of these classes to the task card and badge. */
+.task-card.status-pending {
+  border-left-color: var(--pending);
+}
+
+.task-card.status-in_progress {
+  border-left-color: var(--progress);
+}
+
+.task-card.status-completed {
+  border-left-color: var(--completed);
+}
+
+.task-card.status-completed .task-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+.badge {
+  display: inline-block;
+  padding: 0.15rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border-radius: 999px;
+}
+
+.badge.status-pending {
+  color: var(--pending);
+  background: var(--pending-bg);
+}
+
+.badge.status-in_progress {
+  color: var(--progress);
+  background: var(--progress-bg);
+}
+
+.badge.status-completed {
+  color: var(--completed);
+  background: var(--completed-bg);
+}
+
+.empty-message {
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--background);
+  border-radius: 10px;
+}
+
+/* Hide the "no tasks" message when this class is added */
+.empty-message.hidden {
+  display: none;
+}
+
+/* ---------- 10. Responsive layout ---------- */
+
+/* Tablet */
+@media (max-width: 900px) {
+  .summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .brand-name {
+    font-size: 1.5rem;
+  }
+
+  .auth-card,
+  .panel {
+    padding: 1.25rem;
+  }
+
+  .welcome h1 {
+    font-size: 1.4rem;
+  }
+
+  .toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .task-card {
+    flex-direction: column;
+  }
+
+  .task-actions {
+    width: 100%;
+  }
+
+  .task-actions .btn {
+    flex: 1;
+  }
+}

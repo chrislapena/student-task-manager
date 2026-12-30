@@ -47,6 +47,16 @@
           <h2 class="summary-label">Completed</h2>
           <p id="completed-count" class="summary-number">0</p>
         </article>
+
+        <article class="summary-card summary-overdue">
+          <h2 class="summary-label">Overdue Tasks</h2>
+          <p id="overdue-count" class="summary-number">0</p>
+        </article>
+
+        <article class="summary-card summary-high">
+          <h2 class="summary-label">High Priority Tasks</h2>
+          <p id="high-priority-count" class="summary-number">0</p>
+        </article>
       </section>
 
       <div class="dashboard-grid">
@@ -76,6 +86,20 @@
                 rows="4"
                 placeholder="Add any details (optional)"
               ></textarea>
+            </div>
+
+            <div class="form-group">
+              <label for="task-priority">Priority</label>
+              <select id="task-priority" name="priority">
+                <option value="Low">Low</option>
+                <option value="Medium" selected>Medium</option>
+                <option value="High">High</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="task-due-date">Due date (optional)</label>
+              <input type="date" id="task-due-date" name="due_date" />
             </div>
 
             <button type="submit" id="add-task-button" class="btn btn-primary btn-block">
@@ -109,6 +133,26 @@
                 <option value="completed">Completed</option>
               </select>
             </div>
+
+            <div class="form-group">
+              <label for="priority-filter">Priority</label>
+              <select id="priority-filter" name="priority-filter">
+                <option value="all">All</option>
+                <option value="High">High</option>
+                <option value="Medium">Medium</option>
+                <option value="Low">Low</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="sort-order">Sort by</label>
+              <select id="sort-order" name="sort-order">
+                <option value="newest">Newest first</option>
+                <option value="oldest">Oldest first</option>
+                <option value="due">Due date (earliest first)</option>
+                <option value="priority">Priority (high to low)</option>
+              </select>
+            </div>
           </div>
 
           <!-- Tasks will be added here later by dashboard.js -->
@@ -127,9 +171,12 @@
         <div class="task-main">
           <div class="task-header">
             <h3 class="task-title"></h3>
-            <span class="badge"></span>
+            <span class="badge status-badge"></span>
+            <span class="badge priority-badge"></span>
+            <span class="badge overdue-badge" hidden>Overdue</span>
           </div>
           <p class="task-description"></p>
+          <p class="task-due"></p>
           <p class="task-date"></p>
         </div>
 

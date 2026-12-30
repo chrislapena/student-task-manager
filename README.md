@@ -1,232 +1,182 @@
 # Student Task Manager
 
-A full-stack web application where students can register, log in and manage their personal tasks.
+A full-stack web application where students can register, log in and manage their personal tasks, with priorities, due dates, overdue tracking, filtering and sorting.
 
-> **Project status: Planned.** The features, API endpoints and phases below describe the intended design. They are not completed yet.
+## Features
 
-## Features (Planned)
+- User registration, login and logout with session cookies
+- Protected dashboard: visitors who are not logged in are sent to the login page
+- Add, view, edit and delete tasks
+- Task status: Pending, In Progress or Completed
+- Search tasks by title or description, and filter by status
 
-- [ ] User registration, login and logout
-- [ ] Protected dashboard (only for logged-in users)
-- [ ] Add, view, edit and delete tasks
-- [ ] Mark tasks as pending or completed
-- [ ] Search and filter tasks
-- [ ] Dashboard task summary
+### New in this version
 
-## Technology Stack
+- **Priority:** Low, Medium or High, shown as a colored badge, editable, with a priority filter
+- **Due dates:** optional, editable, with overdue tasks highlighted in red
+- **Sorting:** newest first, oldest first, due date (earliest first) or priority (high to low)
+- **Dashboard cards:** Total, Pending, In Progress, Completed, Overdue and High Priority
+- **Validation:** title, status, priority and due date are checked by the server, and the forms show errors
+- **Safe database upgrade:** existing tasks are kept and given Medium priority and no due date
 
-| Area                  | Technology                 |
-| --------------------- | -------------------------- |
-| Frontend              | HTML, CSS, JavaScript      |
-| Backend               | Node.js, Express.js        |
-| Database              | SQLite with better-sqlite3 |
-| Authentication        | bcryptjs, express-session  |
-| Configuration         | dotenv                     |
-| Cross-origin requests | cors                       |
-| Tools                 | Antigravity, Git, GitHub   |
+A task is **overdue** when its due date is before today and it is not completed. The High Priority card counts all High tasks, including completed ones.
 
-## Folder Structure
+## Technologies
+
+| Area           | Technology                        |
+| -------------- | --------------------------------- |
+| Frontend       | HTML, CSS, JavaScript             |
+| Backend        | Node.js, Express.js               |
+| Database       | SQLite with better-sqlite3        |
+| Authentication | bcryptjs, express-session         |
+| Configuration  | dotenv                            |
+| Other          | cors, Git, GitHub                 |
+
+## Project Structure
 
 ```text
 student-task-manager/
 ├── public/
 │   ├── index.html        # Register and login page
 │   ├── dashboard.html    # Task dashboard
-│   ├── style.css         # Styles for all pages
+│   ├── style.css         # Styles for both pages
 │   ├── auth.js           # Register and login logic
-│   └── dashboard.js      # Task and logout logic
-├── db.js                 # Database connection and tables
+│   └── dashboard.js      # Tasks, filters, sorting and logout
+├── db.js                 # Database connection, tables and upgrade
 ├── server.js             # Express server and API routes
-├── .env                  # Private settings (do not commit)
-├── .env.example          # Sample settings (safe to commit)
-├── .gitignore            # Files Git should ignore
-├── README.md             # Project documentation
+├── .env.example          # Sample settings
 ├── package.json          # Project details and dependencies
 └── package-lock.json     # Exact dependency versions
 ```
 
-`node_modules/` and the SQLite database file are generated automatically. Do not commit them.
+## Installation
 
-## Database Design
-
-### Users
-
-| Column          | Description                               |
-| --------------- | ----------------------------------------- |
-| `id`            | Primary Key                               |
-| `name`          | Student's name                            |
-| `email`         | Login email (should be unique)            |
-| `password_hash` | Hashed password, never the plain password |
-
-### Tasks
-
-| Column        | Description                           |
-| ------------- | ------------------------------------- |
-| `id`          | Primary Key                           |
-| `user_id`     | Foreign Key that refers to `Users.id` |
-| `title`       | Task title                            |
-| `description` | Task details                          |
-| `status`      | `pending` or `completed`              |
-| `created_at`  | Date and time the task was created    |
-
-### Relationship
-
-One user can have many tasks, and each task belongs to one user.
-
-```text
-Users (id) 1 ──── many Tasks (user_id)
-```
-
-**Ownership rule:** Users can only access their own tasks. The server must get the user's ID from the logged-in session, never from data sent by the browser.
-
-## Application Workflow
-
-1. **Register:** The student enters a name, email and password. The server hashes the password and saves the user.
-2. **Log in:** The server checks the email and password, then creates a session.
-3. **Open the dashboard:** The page calls `GET /api/me`. Users who are not logged in return to the login page.
-4. **Manage tasks:** The student adds, views, edits, deletes, searches and filters tasks.
-5. **Log out:** The server ends the session and the student returns to the login page.
-
-## API Endpoints (Planned)
-
-| Method | Endpoint         | Purpose                          | Login required |
-| ------ | ---------------- | -------------------------------- | -------------- |
-| POST   | `/api/register`  | Create a new account             | No             |
-| POST   | `/api/login`     | Log in and start a session       | No             |
-| POST   | `/api/logout`    | End the current session          | Yes            |
-| GET    | `/api/me`        | Get the logged-in user's details | Yes            |
-| GET    | `/api/tasks`     | Get the user's own tasks         | Yes            |
-| POST   | `/api/tasks`     | Create a task                    | Yes            |
-| PUT    | `/api/tasks/:id` | Update a task or its status      | Yes            |
-| DELETE | `/api/tasks/:id` | Delete a task                    | Yes            |
-
-## Getting Started
-
-### 1. Install the dependencies
-
-You need [Node.js](https://nodejs.org/) installed. Run these commands in the project folder.
-
-**Creating the project for the first time:**
+You need [Node.js](https://nodejs.org/) installed.
 
 ```bash
-npm init -y
-npm install express cors better-sqlite3 bcryptjs express-session dotenv
-```
-
-**Using a cloned copy that already has `package.json`:**
-
-```bash
+git clone https://github.com/chrislapena/student-task-manager.git
+cd student-task-manager
 npm install
 ```
 
-### 2. Set the environment variables
+## Environment Configuration
 
-Add these values to `.env`:
+Create a file named `.env` in the project folder, using `.env.example` as a guide:
 
 ```env
 PORT=3000
 SESSION_SECRET=replace_with_a_long_random_value
 ```
 
-- `PORT` is the port used by the backend.
-- `SESSION_SECRET` is used to sign the session cookie. Keep it private.
+- `PORT` is the backend port.
+- `SESSION_SECRET` signs the session cookie. Keep it private.
 
-Put the same variable names in `.env.example`, but never a real secret.
+`.env`, the database file and `node_modules/` are not uploaded to GitHub.
 
-### 3. Start the backend
+## Running the App
+
+**1. Start the backend:**
 
 ```bash
 node server.js
 ```
 
-With `PORT=3000`, the backend runs at `http://localhost:3000`. Press `Ctrl + C` to stop it.
+It runs at `http://localhost:3000`. The database file `database.db` is created automatically.
 
-### 4. Start the frontend
+**2. Start the frontend:** install the **Live Server** extension, right-click `public/index.html` and choose **Open with Live Server**.
 
-1. Install the **Live Server** extension in your editor.
-2. Right-click `public/index.html` and select **Open with Live Server**.
-3. Keep the backend running in the terminal.
+**3. Check the addresses.** The frontend and backend must agree:
 
-### 5. Configure CORS
+- `FRONTEND_ORIGIN` in `server.js` must match the Live Server address (default `http://127.0.0.1:5500`).
+- `API_URL` in `public/auth.js` and `public/dashboard.js` must point to the backend (default `http://127.0.0.1:3000`).
+- Open the frontend with `127.0.0.1`, not `localhost`, or the login cookie will not be sent.
 
-The frontend and backend run on different ports, so the browser treats them as different origins. The backend must allow the frontend's origin.
+Restarting the backend logs everyone out, because sessions are kept in memory.
 
-The Live Server port **may differ between computers**, so do not copy someone else's port:
+## API
 
-1. Open the frontend and look at the browser's address bar.
-2. Copy only the origin: `http://<host>:<port>`. Leave out the page path and the final `/`.
-3. Set this value as the allowed origin in the CORS settings in `server.js`.
-4. Restart the backend.
+All request bodies and responses are JSON.
 
-For login sessions to work:
+| Method | Endpoint         | Purpose                     | Login required |
+| ------ | ---------------- | --------------------------- | -------------- |
+| GET    | `/api/health`    | Check the server is running | No             |
+| POST   | `/api/register`  | Create an account           | No             |
+| POST   | `/api/login`     | Log in                      | No             |
+| POST   | `/api/logout`    | Log out                     | No             |
+| GET    | `/api/me`        | Get the logged-in user      | Yes            |
+| GET    | `/api/tasks`     | List your tasks             | Yes            |
+| POST   | `/api/tasks`     | Create a task               | Yes            |
+| PUT    | `/api/tasks/:id` | Update a task               | Yes            |
+| DELETE | `/api/tasks/:id` | Delete a task               | Yes            |
 
-- Enable `credentials` in the CORS settings.
-- Use `credentials: "include"` in frontend `fetch` requests.
-- Do not use `*` as the allowed origin, because it does not work with credentials.
-- Use the same host name for both parts. `localhost` and `127.0.0.1` are treated as different hosts, and mixing them can stop the session cookie from working.
+### Request bodies
 
-## Git and GitHub Workflow
+**Register**
 
-Before the first commit, make sure `.gitignore` includes `node_modules/`, `.env` and the SQLite database file.
-
-**First upload** (create an empty GitHub repository first):
-
-```bash
-git init
-git add .
-git status
-git commit -m "Initial project setup"
-git branch -M main
-git remote add origin <your-repository-url>
-git push -u origin main
+```json
+{ "name": "Alex", "email": "alex@example.com", "password": "at-least-6-characters" }
 ```
 
-Check the `git status` output to confirm that `.env` is not listed.
+**Login**
 
-**For each new feature:**
-
-```bash
-git switch -c feature/task-list
-git add .
-git commit -m "Add task list"
-git push -u origin feature/task-list
+```json
+{ "email": "alex@example.com", "password": "at-least-6-characters" }
 ```
 
-Then open a pull request on GitHub, review the changes and merge them into `main`.
+**Create a task** (only `title` is required)
 
-## Development Phases (Planned)
+```json
+{
+  "title": "Science essay",
+  "description": "First draft",
+  "status": "pending",
+  "priority": "High",
+  "due_date": "2026-12-31"
+}
+```
 
-- [ ] **Phase 1 – Setup:** Create the project files and install packages
-- [ ] **Phase 2 – Database:** Create the Users and Tasks tables
-- [ ] **Phase 3 – Authentication:** Build registration, login, logout and sessions
-- [ ] **Phase 4 – Task API:** Build the protected task endpoints
-- [ ] **Phase 5 – Frontend:** Build the pages and connect them to the API
-- [ ] **Phase 6 – Extra features:** Add search, filters and the task summary
-- [ ] **Phase 7 – Testing:** Complete the checklist and fix any issues
+**Update a task:** send only the fields you want to change. Send `"due_date": null` to remove a due date.
 
-## Testing Checklist
+```json
+{ "status": "completed", "priority": "Low" }
+```
 
-### Authentication
+### Field rules
 
-- [ ] A new user can register
-- [ ] A duplicate email is rejected
-- [ ] Passwords are stored only as hashes
-- [ ] Correct login details work and incorrect details are rejected
-- [ ] The dashboard is blocked when logged out
-- [ ] Logout ends the session
+| Field      | Rule                                           | Default   |
+| ---------- | ---------------------------------------------- | --------- |
+| `title`    | Text, not empty                                |           |
+| `status`   | `pending`, `in_progress` or `completed`        | `pending` |
+| `priority` | `Low`, `Medium` or `High`                      | `Medium`  |
+| `due_date` | A real date as `YYYY-MM-DD`; past dates are OK | none      |
 
-### Tasks
+### Status codes
 
-- [ ] A user can add, view, edit and delete tasks
-- [ ] Empty task titles are rejected
-- [ ] A task can be marked as pending or completed
-- [ ] Search and filters show the correct tasks
-- [ ] The dashboard summary shows the correct totals
+| Code | Meaning                                |
+| ---- | -------------------------------------- |
+| 200  | Success                                |
+| 201  | Created                                |
+| 400  | Invalid data                           |
+| 401  | Not logged in, or wrong login details  |
+| 404  | Task not found (or it is not yours)    |
+| 409  | Email already registered               |
+| 500  | Server error                           |
 
-### Security and setup
+## Database
 
-- [ ] Task endpoints reject users who are not logged in
-- [ ] User A cannot view, edit or delete User B's tasks
-- [ ] The frontend connects to the backend without CORS errors
-- [ ] The user stays logged in after refreshing the page
-- [ ] `.env` is not uploaded to GitHub
+| `users`         | `tasks`                               |
+| --------------- | ------------------------------------- |
+| `id`            | `id`                                  |
+| `name`          | `user_id` (refers to `users.id`)      |
+| `email`         | `title`, `description`                |
+| `password_hash` | `status`, `priority`, `due_date`      |
+|                 | `created_at`                          |
+
+One user has many tasks. When `db.js` finds an older `tasks` table without priority, it copies every task into a new table inside a transaction, so no data is lost.
+
+## Security
+
+- Passwords are stored only as bcrypt hashes.
+- The user's ID comes from the session, never from the browser, so users can only access their own tasks.
+- All database queries use parameters.
+- Session cookies are `httpOnly`. The `secure` setting is off for local development and should be on when using HTTPS.

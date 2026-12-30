@@ -275,16 +275,34 @@ function requireLogin(req, res, next) {
   next();
 }
 
-// The only two allowed task statuses
-const VALID_STATUSES = ["pending", "completed"];
+// The allowed task statuses and priorities (these match the rules in db.js)
+const VALID_STATUSES = ["pending", "in_progress", "completed"];
+const VALID_PRIORITIES = ["Low", "Medium", "High"];
+
+// The task fields we send back to the browser
+const TASK_FIELDS = "id, title, description, status, priority, due_date, created_at";
+
+const STATUS_ERROR = "Status must be 'pending', 'in_progress' or 'completed'.";
+const PRIORITY_ERROR = "Priority must be 'Low', 'Medium' or 'High'.";
+const DUE_DATE_ERROR = "Due date must be a real date in the format YYYY-MM-DD.";
+
+// Is this a real calendar date written as YYYY-MM-DD?
+// Past dates are allowed, because a task can be overdue.
+function isValidDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+  // JavaScript turns "2026-02-31" into a date in March, so we convert it
+  // back to text and check that nothing changed
+  const date = new Date(value + "T00:00:00Z");
+  return !isNaN(date.getTime()) && date.toISOString().startsWith(value);
+}
 
 // Get all tasks that belong to the logged-in user (newest first)
 app.get("/api/tasks", requireLogin, (req, res) => {
   try {
     const tasks = db
-      .prepare(
-        "SELECT id, title, description, status, created_at FROM tasks WHERE user_id = ? ORDER BY id DESC"
-      )
+      .prepare(`SELECT ${TASK_FIELDS} FROM tasks WHERE user_id = ? ORDER BY id DESC`)
       .all(req.session.userId);
 
     res.json({ tasks });
@@ -297,7 +315,8 @@ app.get("/api/tasks", requireLogin, (req, res) => {
 // Create a new task for the logged-in user
 app.post("/api/tasks", requireLogin, (req, res) => {
   try {
-    const { title, description, status } = req.body || {}; // || {} avoids a crash when no body is sent
+    // || {} avoids a crash when no body is sent
+    const { title, description, status, priority, due_date } = req.body || {};
 
     // 1. Title is required and must not be empty
     if (typeof title !== "string" || title.trim() === "") {
@@ -312,23 +331,38 @@ app.post("/api/tasks", requireLogin, (req, res) => {
     // 3. Status is optional and defaults to "pending"
     const newStatus = status === undefined ? "pending" : status;
     if (!VALID_STATUSES.includes(newStatus)) {
-      return res
-        .status(400)
-        .json({ message: "Status must be 'pending' or 'completed'." });
+      return res.status(400).json({ message: STATUS_ERROR });
     }
 
-    // 4. Save the task. user_id comes from the session.
+    // 4. Priority is optional and defaults to "Medium"
+    const newPriority = priority === undefined ? "Medium" : priority;
+    if (!VALID_PRIORITIES.includes(newPriority)) {
+      return res.status(400).json({ message: PRIORITY_ERROR });
+    }
+
+    // 5. Due date is optional. Nothing, null or "" means no due date.
+    const newDueDate = due_date === undefined || due_date === "" ? null : due_date;
+    if (newDueDate !== null && !isValidDate(newDueDate)) {
+      return res.status(400).json({ message: DUE_DATE_ERROR });
+    }
+
+    // 6. Save the task. user_id comes from the session.
     const result = db
       .prepare(
-        "INSERT INTO tasks (user_id, title, description, status) VALUES (?, ?, ?, ?)"
+        "INSERT INTO tasks (user_id, title, description, status, priority, due_date) VALUES (?, ?, ?, ?, ?, ?)"
       )
-      .run(req.session.userId, title.trim(), (description || "").trim(), newStatus);
+      .run(
+        req.session.userId,
+        title.trim(),
+        (description || "").trim(),
+        newStatus,
+        newPriority,
+        newDueDate
+      );
 
-    // 5. Read the saved task back so the reply includes created_at
+    // 7. Read the saved task back so the reply includes created_at
     const task = db
-      .prepare(
-        "SELECT id, title, description, status, created_at FROM tasks WHERE id = ?"
-      )
+      .prepare(`SELECT ${TASK_FIELDS} FROM tasks WHERE id = ?`)
       .get(result.lastInsertRowid);
 
     res.status(201).json({ message: "Task created.", task });
@@ -338,7 +372,7 @@ app.post("/api/tasks", requireLogin, (req, res) => {
   }
 });
 
-// Update a task (title, description and/or status) - only your own tasks
+// Update a task (any of its fields) - only your own tasks
 app.put("/api/tasks/:id", requireLogin, (req, res) => {
   try {
     // 1. The task ID in the URL must be a whole number
@@ -350,7 +384,7 @@ app.put("/api/tasks/:id", requireLogin, (req, res) => {
     // 2. Find the task, but only if it belongs to the logged-in user.
     //    Someone else's task gives the same 404 as a task that doesn't exist.
     const task = db
-      .prepare("SELECT id, title, description, status FROM tasks WHERE id = ? AND user_id = ?")
+      .prepare(`SELECT ${TASK_FIELDS} FROM tasks WHERE id = ? AND user_id = ?`)
       .get(taskId, req.session.userId);
 
     if (!task) {
@@ -358,10 +392,13 @@ app.put("/api/tasks/:id", requireLogin, (req, res) => {
     }
 
     // 3. Use the new value if it was sent, otherwise keep the old one
-    const { title, description, status } = req.body || {}; // || {} avoids a crash when no body is sent
+    // || {} avoids a crash when no body is sent
+    const { title, description, status, priority, due_date } = req.body || {};
     let newTitle = task.title;
     let newDescription = task.description;
     let newStatus = task.status;
+    let newPriority = task.priority;
+    let newDueDate = task.due_date;
 
     if (title !== undefined) {
       if (typeof title !== "string" || title.trim() === "") {
@@ -379,23 +416,45 @@ app.put("/api/tasks/:id", requireLogin, (req, res) => {
 
     if (status !== undefined) {
       if (!VALID_STATUSES.includes(status)) {
-        return res
-          .status(400)
-          .json({ message: "Status must be 'pending' or 'completed'." });
+        return res.status(400).json({ message: STATUS_ERROR });
       }
       newStatus = status;
     }
 
+    if (priority !== undefined) {
+      if (!VALID_PRIORITIES.includes(priority)) {
+        return res.status(400).json({ message: PRIORITY_ERROR });
+      }
+      newPriority = priority;
+    }
+
+    // Sending null or "" removes the due date
+    if (due_date !== undefined) {
+      if (due_date === null || due_date === "") {
+        newDueDate = null;
+      } else if (isValidDate(due_date)) {
+        newDueDate = due_date;
+      } else {
+        return res.status(400).json({ message: DUE_DATE_ERROR });
+      }
+    }
+
     // 4. Save the changes (again checking the owner in the WHERE part)
     db.prepare(
-      "UPDATE tasks SET title = ?, description = ?, status = ? WHERE id = ? AND user_id = ?"
-    ).run(newTitle, newDescription, newStatus, taskId, req.session.userId);
+      "UPDATE tasks SET title = ?, description = ?, status = ?, priority = ?, due_date = ? WHERE id = ? AND user_id = ?"
+    ).run(
+      newTitle,
+      newDescription,
+      newStatus,
+      newPriority,
+      newDueDate,
+      taskId,
+      req.session.userId
+    );
 
     // 5. Return the updated task
     const updated = db
-      .prepare(
-        "SELECT id, title, description, status, created_at FROM tasks WHERE id = ?"
-      )
+      .prepare(`SELECT ${TASK_FIELDS} FROM tasks WHERE id = ?`)
       .get(taskId);
 
     res.json({ message: "Task updated.", task: updated });

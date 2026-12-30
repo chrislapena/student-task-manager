@@ -146,6 +146,7 @@ input[type="text"],
 input[type="email"],
 input[type="password"],
 input[type="search"],
+input[type="date"],
 select,
 textarea {
   width: 100%;
@@ -155,6 +156,16 @@ textarea {
   background: var(--white);
   border: 1px solid var(--border);
   border-radius: 8px;
+}
+
+/* Dropdowns: replace the browser's arrow with our own, so it has some space
+   from the right edge. The extra right padding stops text running under it. */
+select {
+  appearance: none;
+  padding-right: 2.75rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23374151' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
 }
 
 textarea {
@@ -353,7 +364,7 @@ textarea:focus {
 /* ---------- 7. Summary cards ---------- */
 .summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
   margin-bottom: 1.5rem;
 }
@@ -390,6 +401,14 @@ textarea:focus {
   border-top-color: var(--completed);
 }
 
+.summary-overdue {
+  border-top-color: var(--danger);
+}
+
+.summary-high {
+  border-top-color: #be185d;
+}
+
 /* ---------- 8. Panels (Add task + Task list) ---------- */
 .dashboard-grid {
   display: grid;
@@ -410,12 +429,16 @@ textarea:focus {
   font-size: 1.15rem;
 }
 
-/* Search + filter row */
+/* Search on top, then the two filters and the sort box in one row */
 .toolbar {
   display: grid;
-  grid-template-columns: 1fr 180px;
+  grid-template-columns: repeat(3, 1fr);
   gap: 1rem;
   margin-bottom: 1.25rem;
+}
+
+.toolbar-search {
+  grid-column: 1 / -1; /* use the whole row */
 }
 
 /* ---------- 9. Task list ---------- */
@@ -515,6 +538,53 @@ textarea:focus {
 .badge.status-completed {
   color: var(--completed);
   background: var(--completed-bg);
+}
+
+/* Priority badges */
+.badge.priority-low {
+  color: #4b5563;
+  background: #e5e7eb;
+}
+
+.badge.priority-medium {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.badge.priority-high {
+  color: #ffffff;
+  background: #be185d;
+}
+
+/* Due date and overdue tasks */
+.task-due {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.task-due:empty {
+  display: none;
+}
+
+/* The HTML "hidden" attribute must win over .badge */
+.badge[hidden] {
+  display: none;
+}
+
+.badge.overdue-badge {
+  color: var(--white);
+  background: var(--danger);
+}
+
+.task-card.is-overdue {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  border-left-color: var(--danger);
+}
+
+.task-card.is-overdue .task-due {
+  color: var(--danger-dark);
 }
 
 .empty-message {

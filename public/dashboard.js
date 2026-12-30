@@ -12,13 +12,19 @@ const totalCountEl = document.getElementById("total-count");
 const pendingCountEl = document.getElementById("pending-count");
 const inProgressCountEl = document.getElementById("in-progress-count");
 const completedCountEl = document.getElementById("completed-count");
+const overdueCountEl = document.getElementById("overdue-count");
+const highPriorityCountEl = document.getElementById("high-priority-count");
 const addTaskForm = document.getElementById("add-task-form");
 const addTaskButton = document.getElementById("add-task-button");
 const taskTitleInput = document.getElementById("task-title");
 const taskDescriptionInput = document.getElementById("task-description");
+const taskPriorityInput = document.getElementById("task-priority");
+const taskDueDateInput = document.getElementById("task-due-date");
 const taskMessage = document.getElementById("task-message");
 const searchInput = document.getElementById("search-input");
 const statusFilter = document.getElementById("status-filter");
+const priorityFilter = document.getElementById("priority-filter");
+const sortOrder = document.getElementById("sort-order");
 const taskList = document.getElementById("task-list");
 const emptyMessage = document.getElementById("empty-message");
 const taskTemplate = document.getElementById("task-template");
@@ -82,11 +88,73 @@ function formatDate(createdAt) {
   return "Created " + date.toLocaleDateString();
 }
 
+// Today's date as "YYYY-MM-DD" in the user's own time zone
+function todayString() {
+  const now = new Date();
+  const month = String(now.getMonth() + 1).padStart(2, "0");
+  const day = String(now.getDate()).padStart(2, "0");
+  return now.getFullYear() + "-" + month + "-" + day;
+}
+
+// Overdue = the due date has passed AND the task is not completed.
+// A task due today is not overdue yet.
+// Dates written as YYYY-MM-DD can be compared as text.
+function isOverdue(task) {
+  return (
+    task.due_date !== null &&
+    task.due_date < todayString() &&
+    task.status !== "completed"
+  );
+}
+
+// Show "2026-12-20" the way the user's computer writes dates
+function formatDueDate(dueDate) {
+  const [year, month, day] = dueDate.split("-").map(Number);
+  return "Due " + new Date(year, month - 1, day).toLocaleDateString();
+}
+
+// Check a date input. Returns an error message, or "" if it is fine.
+// badInput is true when the date is only partly typed or does not exist.
+function dueDateError(input) {
+  if (input.validity.badInput) {
+    return "Please enter a complete, real due date.";
+  }
+  if (input.value !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(input.value)) {
+    return "Please enter a due date with a 4-digit year.";
+  }
+  return "";
+}
+
+// Make a <select> with the given options. options is a list of [value, text].
+function createSelect(options, selectedValue) {
+  const select = document.createElement("select");
+  options.forEach(([value, text]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    option.selected = value === selectedValue;
+    select.append(option);
+  });
+  return select;
+}
+
+// Make a label and its field, wrapped like the other form fields
+function createFormGroup(labelText, field, id) {
+  const group = document.createElement("div");
+  group.className = "form-group";
+  const label = document.createElement("label");
+  label.textContent = labelText;
+  label.htmlFor = id;
+  field.id = id;
+  group.append(label, field);
+  return group;
+}
+
 // ------------------------------------------------------------
 // Drawing the screen
 // ------------------------------------------------------------
 
-// Update the four summary cards (always counts ALL tasks, not just filtered)
+// Update the summary cards (always counts ALL tasks, not just filtered)
 function updateSummary() {
   const count = (status) =>
     allTasks.filter((task) => task.status === status).length;
@@ -95,6 +163,10 @@ function updateSummary() {
   pendingCountEl.textContent = count("pending");
   inProgressCountEl.textContent = count("in_progress");
   completedCountEl.textContent = count("completed");
+  overdueCountEl.textContent = allTasks.filter(isOverdue).length;
+  highPriorityCountEl.textContent = allTasks.filter(
+    (task) => task.priority === "High"
+  ).length;
 }
 
 // Make one task card from the <template> in dashboard.html
@@ -106,9 +178,22 @@ function createTaskCard(task) {
   card.querySelector(".task-description").textContent = task.description;
   card.querySelector(".task-date").textContent = formatDate(task.created_at);
 
-  const badge = card.querySelector(".badge");
+  const badge = card.querySelector(".status-badge");
   badge.classList.add("status-" + task.status);
   badge.textContent = statusLabel(task.status);
+
+  const priorityBadge = card.querySelector(".priority-badge");
+  priorityBadge.classList.add("priority-" + task.priority.toLowerCase());
+  priorityBadge.textContent = task.priority + " priority";
+
+  if (task.due_date) {
+    card.querySelector(".task-due").textContent = formatDueDate(task.due_date);
+  }
+
+  if (isOverdue(task)) {
+    card.classList.add("is-overdue");
+    card.querySelector(".overdue-badge").hidden = false;
+  }
 
   // Remember which task each button belongs to
   card.querySelector(".task-edit-button").dataset.id = task.id;
@@ -132,48 +217,44 @@ function createEditCard(task) {
   form.dataset.id = task.id;
 
   // Title
-  const titleGroup = document.createElement("div");
-  titleGroup.className = "form-group";
-  const titleLabel = document.createElement("label");
-  titleLabel.textContent = "Title";
   const titleInput = document.createElement("input");
   titleInput.type = "text";
   titleInput.className = "edit-title";
   titleInput.value = task.title;
-  titleInput.id = "edit-title-" + task.id;
-  titleLabel.htmlFor = titleInput.id;
-  titleGroup.append(titleLabel, titleInput);
 
   // Description
-  const descGroup = document.createElement("div");
-  descGroup.className = "form-group";
-  const descLabel = document.createElement("label");
-  descLabel.textContent = "Description";
   const descInput = document.createElement("textarea");
   descInput.className = "edit-description";
   descInput.rows = 3;
   descInput.value = task.description;
-  descInput.id = "edit-description-" + task.id;
-  descLabel.htmlFor = descInput.id;
-  descGroup.append(descLabel, descInput);
 
-  // Status (the backend accepts only pending and completed)
-  const statusGroup = document.createElement("div");
-  statusGroup.className = "form-group";
-  const statusLabelEl = document.createElement("label");
-  statusLabelEl.textContent = "Status";
-  const statusSelect = document.createElement("select");
+  // Status
+  const statusSelect = createSelect(
+    [
+      ["pending", "Pending"],
+      ["in_progress", "In Progress"],
+      ["completed", "Completed"],
+    ],
+    task.status
+  );
   statusSelect.className = "edit-status";
-  ["pending", "completed"].forEach((value) => {
-    const option = document.createElement("option");
-    option.value = value;
-    option.textContent = value.charAt(0).toUpperCase() + value.slice(1);
-    option.selected = value === task.status;
-    statusSelect.append(option);
-  });
-  statusSelect.id = "edit-status-" + task.id;
-  statusLabelEl.htmlFor = statusSelect.id;
-  statusGroup.append(statusLabelEl, statusSelect);
+
+  // Priority
+  const prioritySelect = createSelect(
+    [
+      ["Low", "Low"],
+      ["Medium", "Medium"],
+      ["High", "High"],
+    ],
+    task.priority
+  );
+  prioritySelect.className = "edit-priority";
+
+  // Due date (clear the box to remove it)
+  const dueInput = document.createElement("input");
+  dueInput.type = "date";
+  dueInput.className = "edit-due-date";
+  dueInput.value = task.due_date || "";
 
   // Save and Cancel buttons
   const actions = document.createElement("div");
@@ -188,24 +269,56 @@ function createEditCard(task) {
   cancelButton.textContent = "Cancel";
   actions.append(saveButton, cancelButton);
 
-  form.append(titleGroup, descGroup, statusGroup, actions);
+  form.append(
+    createFormGroup("Title", titleInput, "edit-title-" + task.id),
+    createFormGroup("Description", descInput, "edit-description-" + task.id),
+    createFormGroup("Status", statusSelect, "edit-status-" + task.id),
+    createFormGroup("Priority", prioritySelect, "edit-priority-" + task.id),
+    createFormGroup("Due date", dueInput, "edit-due-date-" + task.id),
+    actions
+  );
   main.append(form);
   card.append(main);
   return card;
 }
 
-// Draw the task list, applying the search box and the status filter
+// Used to sort by priority: a bigger number comes first
+const PRIORITY_RANK = { High: 3, Medium: 2, Low: 1 };
+
+// One compare function for each choice in the "Sort by" box.
+// A negative result puts task "a" first. A bigger id means a newer task.
+const SORTERS = {
+  newest: (a, b) => b.id - a.id,
+  oldest: (a, b) => a.id - b.id,
+  due: (a, b) => {
+    // Tasks without a due date go to the bottom
+    const first = a.due_date || "9999-99-99";
+    const second = b.due_date || "9999-99-99";
+    return first.localeCompare(second) || b.id - a.id;
+  },
+  // Same priority: newest first
+  priority: (a, b) =>
+    PRIORITY_RANK[b.priority] - PRIORITY_RANK[a.priority] || b.id - a.id,
+};
+
+// Draw the task list: search and filters first, then sort what is left
 function renderTasks() {
   const searchText = searchInput.value.trim().toLowerCase();
   const chosenStatus = statusFilter.value;
+  const chosenPriority = priorityFilter.value;
 
   const visibleTasks = allTasks.filter((task) => {
     const matchesStatus = chosenStatus === "all" || task.status === chosenStatus;
     const matchesSearch =
       task.title.toLowerCase().includes(searchText) ||
       task.description.toLowerCase().includes(searchText);
-    return matchesStatus && matchesSearch;
+    const matchesPriority =
+      chosenPriority === "all" || task.priority === chosenPriority;
+    return matchesStatus && matchesPriority && matchesSearch;
   });
+
+  // visibleTasks is a new list, so sorting it does not change allTasks
+  visibleTasks.sort(SORTERS[sortOrder.value]);
 
   // Clear the list, then add one card per task
   taskList.innerHTML = "";
@@ -260,16 +373,28 @@ addTaskForm.addEventListener("submit", async (event) => {
 
   const title = taskTitleInput.value.trim();
   const description = taskDescriptionInput.value.trim();
+  const priority = taskPriorityInput.value;
+  const due_date = taskDueDateInput.value;
 
   if (title === "") {
     showMessage("Please enter a task title.", "error");
     return;
   }
 
+  if (dueDateError(taskDueDateInput)) {
+    showMessage(dueDateError(taskDueDateInput), "error");
+    return;
+  }
+
   addTaskButton.disabled = true;
 
   try {
-    const { ok, result } = await api("POST", "/api/tasks", { title, description });
+    const { ok, result } = await api("POST", "/api/tasks", {
+      title,
+      description,
+      priority,
+      due_date,
+    });
 
     if (!ok) {
       showMessage(result.message || "Could not add the task.", "error");
@@ -291,10 +416,12 @@ addTaskForm.addEventListener("submit", async (event) => {
 });
 
 // ------------------------------------------------------------
-// Search and filter (redraw the list when they change)
+// Search, filter and sort (redraw the list when they change)
 // ------------------------------------------------------------
 searchInput.addEventListener("input", renderTasks);
 statusFilter.addEventListener("change", renderTasks);
+priorityFilter.addEventListener("change", renderTasks);
+sortOrder.addEventListener("change", renderTasks);
 
 // ------------------------------------------------------------
 // Edit and delete buttons
@@ -354,9 +481,17 @@ taskList.addEventListener("submit", async (event) => {
   const title = form.querySelector(".edit-title").value.trim();
   const description = form.querySelector(".edit-description").value.trim();
   const status = form.querySelector(".edit-status").value;
+  const priority = form.querySelector(".edit-priority").value;
+  const dueInput = form.querySelector(".edit-due-date");
+  const due_date = dueInput.value;
 
   if (title === "") {
     showMessage("Task title cannot be empty.", "error");
+    return;
+  }
+
+  if (dueDateError(dueInput)) {
+    showMessage(dueDateError(dueInput), "error");
     return;
   }
 
@@ -365,6 +500,8 @@ taskList.addEventListener("submit", async (event) => {
       title,
       description,
       status,
+      priority,
+      due_date,
     });
 
     if (!ok) {
